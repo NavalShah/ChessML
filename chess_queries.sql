@@ -54,26 +54,10 @@ FROM game_details
 GROUP BY speed, eco_code, opening_name
 ORDER BY speed, game_count DESC, eco_code, opening_name;
 
-SELECT
-    game_id, ply, speed, increment_seconds, mover_color, mover_rating, mover_rating_gap,
-    clock_before_seconds, eval_before_cp_white, is_blunder AS target_blunder
-FROM move_features
-WHERE ply > 2
-  AND clock_before_seconds IS NOT NULL
-  AND is_blunder IS NOT NULL
+SELECT *
+FROM blunder_model_data
 ORDER BY game_id, ply;
 
-WITH settings (snapshot_ply) AS (VALUES (8))
-SELECT
-    g.game_id, g.played_at_utc, s.snapshot_ply, g.speed, g.initial_time_seconds,
-    g.increment_seconds, g.white_rating, g.black_rating, g.white_rating_gap,
-    w.clock_after_seconds AS white_clock_seconds,
-    b.clock_after_seconds AS black_clock_seconds,
-    b.eval_after_cp_white AS position_eval_cp_white,
-    g.result AS target_result
-FROM settings AS s
-JOIN moves AS w ON w.ply = s.snapshot_ply - 1
-JOIN moves AS b ON b.game_id = w.game_id AND b.ply = s.snapshot_ply
-JOIN game_details AS g ON g.game_id = w.game_id
-WHERE w.clock_after_seconds IS NOT NULL AND b.clock_after_seconds IS NOT NULL
-ORDER BY g.played_at_utc, g.game_id;
+SELECT *
+FROM outcome_model_data
+ORDER BY played_at_utc, game_id;

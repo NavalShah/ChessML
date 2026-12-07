@@ -112,4 +112,36 @@ SELECT
     CASE WHEN centipawn_loss IS NOT NULL THEN centipawn_loss >= 200 END AS is_blunder
 FROM calculated;
 
+CREATE VIEW IF NOT EXISTS blunder_model_data AS
+SELECT
+    m.game_id, m.ply, m.speed, m.increment_seconds, m.mover_color,
+    m.mover_rating, m.mover_rating_gap, m.clock_before_seconds,
+    CASE WHEN m.mover_color = 'White' THEN m.eval_before_cp_white
+         ELSE -m.eval_before_cp_white END AS mover_eval_before_cp,
+    g.eco_code,
+    m.is_blunder AS target_blunder
+FROM move_features AS m
+JOIN game_details AS g ON g.game_id = m.game_id
+WHERE m.ply > 20
+  AND m.clock_before_seconds IS NOT NULL
+  AND m.mover_rating IS NOT NULL
+  AND m.mover_rating_gap IS NOT NULL
+  AND m.is_blunder IS NOT NULL;
+
+CREATE VIEW IF NOT EXISTS outcome_model_data AS
+SELECT
+    g.game_id, g.played_at_utc, g.speed, g.initial_time_seconds,
+    g.increment_seconds, g.white_rating_gap, g.eco_code,
+    w.clock_after_seconds - b.clock_after_seconds AS white_clock_gap,
+    b.eval_after_cp_white AS position_eval_cp_white,
+    g.result AS target_result
+FROM game_details AS g
+JOIN moves AS w ON w.game_id = g.game_id AND w.ply = 19
+JOIN moves AS b ON b.game_id = g.game_id AND b.ply = 20
+JOIN moves AS next_move ON next_move.game_id = g.game_id AND next_move.ply = 21
+WHERE g.white_rating_gap IS NOT NULL
+  AND w.clock_after_seconds IS NOT NULL
+  AND b.clock_after_seconds IS NOT NULL
+  AND b.eval_after_cp_white IS NOT NULL;
+
 COMMIT;
